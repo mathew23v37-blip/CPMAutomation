@@ -30,7 +30,7 @@
 @property (nonatomic, assign, readwrite) BOOL isLocked;
 
 // CPM Automation properties
-@property (nonatomic, strong, readwrite, nullable) id executionController;
+@property (nonatomic, strong, readwrite, nullable) CPMExecutionController *executionController;
 @property (nonatomic, strong, readwrite, nullable) id autoDrawViewController;
 @property (nonatomic, assign, readwrite) BOOL isAutoDrawRunning;
 @property (nonatomic, assign, readwrite) CGFloat autoDrawProgress;
@@ -2055,7 +2055,10 @@
     }
     
     for (UIView *subview in [self.overlayWindow.rootViewController.view subviews]) {
-        if ([subview isKindOfClass:[UIView class]] && subview.backgroundColor && subview.backgroundColor.alpha < 1.0) {
+        if ([subview isKindOfClass:[UIView class]] && subview.backgroundColor) {
+            CGFloat red=0, green=0, blue=0, alpha=1.0;
+            [subview.backgroundColor getRed:&red green:&green blue:&blue alpha:&alpha];
+            if (alpha >= 1.0) continue;
             if (subview.alpha < 1.0 && subview.bounds.size.width > 100) {
                 dim = subview;
                 break;
