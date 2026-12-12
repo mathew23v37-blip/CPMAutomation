@@ -6,7 +6,6 @@
  */
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
-#import <IOKit/hidsystem/IOHIDLib.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -65,9 +64,7 @@ typedef NS_ENUM(NSInteger, CPMTouchActionType) {
 - (void)synthesizeSliderAdjustAt:(CGPoint)sliderCenter fromValue:(CGFloat)fromValue toValue:(CGFloat)toValue sliderRange:(CGSize)range;
 
 // Execute a pre-built sequence
-- (void)executeSequence:(CPM
-
-TouchSequence *)sequence completion:(void(^)(BOOL success))completion;
+- (void)executeSequence:(CPMTouchSequence *)sequence completion:(void(^)(BOOL success))completion;
 - (void)cancelCurrentInjection;
 
 // Emergency stop

@@ -12,9 +12,6 @@
 
 #import "CPMTouchInjector.h"
 #import <QuartzCore/QuartzCore.h>
-#import <IOKit/IOKitLib.h>
-#import <IOKit/hidsystem/IOHIDLib.h>
-#import <mach/mach.h>
 
 #pragma mark - Utility
 
@@ -128,11 +125,6 @@ static CGFloat mapRange(CGFloat value, CGFloat fromMin, CGFloat fromMax, CGFloat
 
 #pragma mark - CPMTouchInjector
 
-// Private IOHID system interface
-static CFMachPortRef _touchEventPort = NULL;
-static io_iterator_t _hidIterator = 0;
-static IOHIDDeviceRef _defaultDevice = NULL;
-
 @interface CPMTouchInjector ()
 @property (nonatomic, assign, readwrite) BOOL emergencyStopActive;
 @property (nonatomic, assign, readwrite) BOOL logTouchEvents;
@@ -167,40 +159,9 @@ static IOHIDDeviceRef _defaultDevice = NULL;
 }
 
 - (void)setupHIDAccess {
-    // Setup IOHID system for touch event injection
-    // Note: This requires appropriate entitlements/permissions
-    CFMutableSetRef devices = IOHIDeviceSetCreate(NULL);
-    if (!devices) return;
-
-    // Get the default touch device
-    io_iterator_t iterator;
-    CFMutableDictionaryRef matchingDict = IOOPCICollectionCreate(kCFAllocatorDefault);
-    if (!matchingDict) return;
-
-    IOHIDServiceGetMatchingServices(kIOMasterPortDefault, matchingDict, &iterator);
-    _hidIterator = iterator;
-
-    if (iterator) {
-        io_object_t obj;
-        while ((obj = IOIteratorNext(iterator))) {
-            IOHIDDeviceRef device = (IOHIDDeviceRef)obj;
-            if (device) {
-                _defaultDevice = device;
-                break;
-            }
-        }
-    }
-
-    CFRelease(devices);
-    CFRelease(matchingDict);
 }
 
 - (void)cleanupHIDAccess {
-    if (_hidIterator) {
-        IOObjectRelease(_hidIterator);
-        _hidIterator = 0;
-    }
-    _defaultDevice = NULL;
 }
 
 #pragma mark - Touch Synthesis
@@ -270,7 +231,7 @@ static IOHIDDeviceRef _defaultDevice = NULL;
 }
 
 - (void)sendTouchEventAt:(CGPoint)point phase:(CPMTouchEventPhase)phase {
-    if (self.emergencyStopActive || !_defaultDevice) return;
+    if (self.emergencyStopActive) return;
     // Low-level touch event synthesis via IOHIDEvent
     // This is a placeholder - actual implementation would use IOHIDEventCreateDigitizerEvent
     // or similar private APIs for actual touch injection
