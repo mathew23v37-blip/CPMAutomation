@@ -22,7 +22,7 @@
 
 #pragma mark - Private interface (must be first so the window can call us)
 
-@interface OverlayManager () <UIGestureRecognizerDelegate, OverlayViewCropDelegate, CPMExecutionControllerDelegate>
+@interface OverlayManager () <UIGestureRecognizerDelegate, OverlayViewCropDelegate, CPMExecutionControllerDelegate, CPMAutoDrawViewControllerDelegate>
 
 @property (nonatomic, strong, readwrite) UIWindow *overlayWindow;
 @property (nonatomic, strong, readwrite) UIView *overlayContainer;
@@ -32,7 +32,6 @@
 // CPM Automation properties
 @property (nonatomic, strong, readwrite, nullable) CPMExecutionController *executionController;
 @property (nonatomic, strong, readwrite, nullable) CPMAutoDrawViewController *autoDrawViewController;
-@property (nonatomic, strong, readwrite, nullable) id autoDrawViewController;
 @property (nonatomic, assign, readwrite) BOOL isAutoDrawRunning;
 @property (nonatomic, assign, readwrite) CGFloat autoDrawProgress;
 @property (nonatomic, assign, readwrite) BOOL isSettingsVisible;
