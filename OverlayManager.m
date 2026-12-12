@@ -15,6 +15,8 @@
 #import "OverlayCommon.h"
 #import "OverlayView.h"
 #import "SettingsViewController.h"
+#import "CPMExecutionController.h"
+#import "CPMAutoDrawViewController.h"
 #import <math.h>
 #import <QuartzCore/QuartzCore.h>
 

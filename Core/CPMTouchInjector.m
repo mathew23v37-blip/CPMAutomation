@@ -87,12 +87,12 @@ static CGFloat mapRange(CGFloat value, CGFloat fromMin, CGFloat fromMax, CGFloat
             NSTimeInterval end = [events.lastObject timestamp];
             _totalDuration = end - start;
         }
-
-        - (instancetype)sequenceWithEvents:(NSArray<CPMTouchEvent *> *)events {
-            return [[CPMTouchSequence alloc] initWithEvents:events];
-        }
     }
     return self;
+}
+
+- (instancetype)sequenceWithEvents:(NSArray<CPMTouchEvent *> *)events {
+    return [[CPMTouchSequence alloc] initWithEvents:events];
 }
 
 + (instancetype)tapSequenceAt:(CGPoint)loc {
