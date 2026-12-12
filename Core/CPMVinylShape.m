@@ -5,10 +5,6 @@
 
 #import "CPMVinylShape.h"
 
-@interface CPMVinylShape ()
-@property (nonatomic, copy, readwrite) NSString *identifier;
-@end
-
 @implementation CPMVinylShape
 
 - (instancetype)init {

@@ -190,7 +190,8 @@
     NSMutableArray *newAnchors = [NSMutableArray arrayWithArray:self.anchors];
     BOOL found = NO;
     for (NSInteger i=0; i<newAnchors.count; i++) {
-        if (newAnchors[i].elementType == type) {
+        CPMUIElementAnchor *anchor = (CPMUIElementAnchor *)newAnchors[i];
+        if (anchor.elementType == type) {
             newAnchors[i] = anchor;
             found = YES;
             break;

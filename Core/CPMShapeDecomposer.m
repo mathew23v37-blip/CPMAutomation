@@ -619,7 +619,36 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
     return (p.x-p2.x)*(p1.y-p2.y)-(p1.x-p2.x)*(p.y-p2.y);
 }
 
-+ (void)douglasPeucker:(NSArray<NSValue*> *)c si:(NSInteger)s ei:(NSInteger)e tol:(CGFloat)tol { }
++ (NSArray<NSValue*> *)douglasPeucker:(NSArray<NSValue*> *)contour
+                                   si:(NSInteger)s
+                                   ei:(NSInteger)e
+                                  tol:(CGFloat)tol {
+    if (e <= s + 1) return @[contour[s], contour[e]];
+    CGPoint sp=[contour[s] CGPointValue], ep=[contour[e] CGPointValue];
+    CGFloat maxD=0;
+    NSInteger maxI=s;
+    for (NSInteger i=s+1;i<e;i++) {
+        CGPoint pt=[contour[i] CGPointValue];
+        CGFloat dx=ep.x-sp.x, dy=ep.y-sp.y;
+        CGFloat len=sqrt(dx*dx+dy*dy);
+        CGFloat d;
+        if (len < 0.001) d=dist(pt,sp);
+        else {
+            CGFloat t=MAX(0,MIN(1,((pt.x-sp.x)*dx+(pt.y-sp.y)*dy)/(len*len)));
+            CGPoint proj=CGPointMake(sp.x+t*dx,sp.y+t*dy);
+            d=dist(pt,proj);
+        }
+        if (d>maxD) { maxD=d; maxI=i; }
+    }
+    if (maxD>tol) {
+        NSArray<NSValue*> *left=[self douglasPeucker:contour si:s ei:maxI tol:tol];
+        NSArray<NSValue*> *right=[self douglasPeucker:contour si:maxI ei:e tol:tol];
+        NSMutableArray<NSValue*> *result=[NSMutableArray arrayWithArray:left];
+        for (NSInteger i=1;i<(NSInteger)right.count;i++) [result addObject:right[i]];
+        return result;
+    }
+    return @[contour[s], contour[e]];
+}
 @end
 
 #pragma mark - Main Decomposer
@@ -628,6 +657,19 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
 @property (nonatomic, strong) NSOperationQueue *queue;
 @property (nonatomic, assign) BOOL cancelFlag;
 @property (nonatomic, copy, nullable) NSArray<UIColor*> *cachedPalette;
+@property (nonatomic, assign, readwrite) BOOL isProcessing;
+@property (nonatomic, copy, readwrite, nullable) NSArray<UIColor *> *extractedPalette;
+@property (nonatomic, assign, readwrite) NSUInteger lastPixelCount;
+@property (nonatomic, assign, readwrite) NSUInteger lastShapeCount;
+@end
+
+@interface CPMShapeDecompositionResult ()
+@property (nonatomic, copy, readwrite) NSArray<CPMVinylShape *> *shapes;
+@property (nonatomic, assign, readwrite) NSTimeInterval processingTime;
+@property (nonatomic, assign, readwrite) NSUInteger inputPixelCount;
+@property (nonatomic, assign, readwrite) NSUInteger outputShapeCount;
+@property (nonatomic, assign, readwrite) CGFloat colorReductionRatio;
+@property (nonatomic, assign, readwrite) CGFloat shapeCoverageRatio;
 @end
 
 @implementation CPMShapeDecomposer
@@ -635,7 +677,7 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
 + (instancetype)sharedDecomposer {
     static CPMShapeDecomposer *inst;
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{ inst = [[CPMSShapeDecomposer alloc] init]; });
+    dispatch_once(&onceToken, ^{ inst = [[CPMShapeDecomposer alloc] init]; });
     return inst;
 }
 
@@ -692,7 +734,7 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
     if (self.progressCallback) self.progressCallback(0.05);
     
     CGRect roi = config.roiRect;
-    if (!CGRectIsValid(roi)||CGRectIsEmpty(roi)) roi=CGRectMake(0,0,w,h);
+    if (CGRectGetWidth(roi)<=0||CGRectGetHeight(roi)<=0||CGRectIsEmpty(roi)) roi=CGRectMake(0,0,w,h);
     roi = CGRectIntersection(roi, CGRectMake(0,0,w,h));
     
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
@@ -703,7 +745,6 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
     CGContextDrawImage(ctx, CGRectMake(0,0,w,h), cgimg);
     CGColorSpaceRelease(cs);
     CGContextRelease(ctx);
-    CFRelease(cgimg);
     if (self.progressCallback) self.progressCallback(0.15);
     
     // Color quantization
@@ -754,7 +795,7 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
         }];
     }
     if (shapes.count>config.maxShapes)
-        shapes = [shapes subarrayWithRange:NSMakeRange(0,config.maxShapes)];
+        shapes = [NSMutableArray arrayWithArray:[shapes subarrayWithRange:NSMakeRange(0,config.maxShapes)]];
     
     NSTimeInterval elapsed = [[NSDate date] timeIntervalSinceDate:start];
     CGFloat totalArea = rw*rh;
@@ -774,7 +815,11 @@ static inline CGFloat polygonPerimeter(NSArray<NSValue*> *v) {
     return result;
 }
 
+@end
+
 #pragma mark - CPMShapeDecompositionResult
+
+@implementation CPMShapeDecompositionResult
 
 - (BOOL)meetsQualityThreshold {
     return self.outputShapeCount>0 && self.shapeCoverageRatio>0.1;

@@ -11,6 +11,7 @@
  */
 
 #import "CPMTouchInjector.h"
+#import "OverlayCommon.h"
 #import <QuartzCore/QuartzCore.h>
 
 #pragma mark - Utility
@@ -86,6 +87,10 @@ static CGFloat mapRange(CGFloat value, CGFloat fromMin, CGFloat fromMax, CGFloat
             NSTimeInterval end = [events.lastObject timestamp];
             _totalDuration = end - start;
         }
+
+        - (instancetype)sequenceWithEvents:(NSArray<CPMTouchEvent *> *)events {
+            return [[CPMTouchSequence alloc] initWithEvents:events];
+        }
     }
     return self;
 }
@@ -127,7 +132,6 @@ static CGFloat mapRange(CGFloat value, CGFloat fromMin, CGFloat fromMax, CGFloat
 
 @interface CPMTouchInjector ()
 @property (nonatomic, assign, readwrite) BOOL emergencyStopActive;
-@property (nonatomic, assign, readwrite) BOOL logTouchEvents;
 @end
 
 @implementation CPMTouchInjector

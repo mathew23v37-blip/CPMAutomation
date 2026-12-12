@@ -29,7 +29,6 @@ typedef NS_ENUM(NSInteger, CPMTouchActionType) {
 @property (nonatomic, assign) NSTimeInterval timestamp;
 @property (nonatomic, assign) CPMTouchEventPhase phase;
 @property (nonatomic, assign) NSInteger touchId; // Synthetic touch identifier
-@property (nonatomic, copy, nullable) NSString *description;
 
 - (instancetype)initWithLocation:(CGPoint)loc phase:(CPMTouchEventPhase)phase;
 + (instancetype)tapAt:(CGPoint)loc;
