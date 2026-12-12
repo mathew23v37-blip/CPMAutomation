@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Setup Xcode
         run: |
@@ -35,6 +35,7 @@ jobs:
           fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
+          echo "Deployment target: iOS 15.6"
           sudo xcodebuild -license accept 2>/dev/null || true
 
       - name: Check sources
@@ -44,6 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           export SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export IPHONEOS_DEPLOYMENT_TARGET=15.6
           make clean
           make
           test -f Overlay.dylib
