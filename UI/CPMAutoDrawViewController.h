@@ -26,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, weak, nullable) id<CPMAutoDrawViewControllerDelegate> delegate;
 @property (nonatomic, strong, nullable) UIImage *referenceImage;
-@property (nonatomic, assign, nullable) CGRect roiRect;
+@property (nonatomic, assign) CGRect roiRect;
 @property (nonatomic, assign) BOOL roiSelectionEnabled;
 @property (nonatomic, strong, nullable) CPMExecutionController *executionController;
 

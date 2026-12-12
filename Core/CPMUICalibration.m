@@ -64,13 +64,30 @@
     return anchor;
 }
 
+- (id)copyWithZone:(NSZone *)zone {
+    CPMUIElementAnchor *copy = [[CPMUIElementAnchor allocWithZone:zone]
+                                initWithType:self.elementType
+                                center:self.center
+                                size:self.size];
+    copy.sliderMinX = self.sliderMinX;
+    copy.sliderMaxX = self.sliderMaxX;
+    copy.sliderMinY = self.sliderMinY;
+    copy.sliderMaxY = self.sliderMaxY;
+    copy.displayName = self.displayName;
+    copy.isValid = self.isValid;
+    return copy;
+}
+
 @end
 
 #pragma mark - CPMUICalibration
 
 @interface CPMUICalibration ()
 @property (nonatomic, copy, readwrite) NSString *calibrationID;
+@property (nonatomic, assign, readwrite) CGSize screenSize;
+@property (nonatomic, assign, readwrite) CGFloat scaleFactor;
 @property (nonatomic, copy, readwrite) NSArray<CPMUIElementAnchor *> *anchors;
+@property (nonatomic, assign, readwrite) BOOL isLandscape;
 @end
 
 @implementation CPMUICalibration
@@ -101,7 +118,7 @@
     [anchors addObject:[[CPMUIElementAnchor alloc] initWithType:CPMUIElementTypeShapeSelector
                                                        center:CGPointMake(w*0.15,h*0.4) size:CGSizeMake(80,300)]];
     [anchors addObject:[[CPMUIElementAnchor alloc] initWithType:CPMUIElementTypeColorPicker
-                                                       center:CGPointMake(w*0.8,c*0.18) size:CGSizeMake(60,60)]];
+                                                       center:CGPointMake(w*0.8,h*0.18) size:CGSizeMake(60,60)]];
     CGFloat sliderY = h*0.33;
     for (int i=0;i<3;i++) {
         [anchors addObject:[[CPMUIElementAnchor alloc] initWithType:CPMUIElementTypeRedSlider+i
@@ -173,7 +190,8 @@
     NSMutableArray *newAnchors = [NSMutableArray arrayWithArray:self.anchors];
     BOOL found = NO;
     for (NSInteger i=0; i<newAnchors.count; i++) {
-        if (newAnchors[i].elementType == type) {
+        CPMUIElementAnchor *anchor = (CPMUIElementAnchor *)newAnchors[i];
+        if (anchor.elementType == type) {
             newAnchors[i] = anchor;
             found = YES;
             break;

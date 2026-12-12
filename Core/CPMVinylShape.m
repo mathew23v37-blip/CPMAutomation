@@ -5,10 +5,6 @@
 
 #import "CPMVinylShape.h"
 
-@interface CPMVinylShape ()
-@property (nonatomic, copy, readwrite) NSString *identifier;
-@end
-
 @implementation CPMVinylShape
 
 - (instancetype)init {
@@ -21,6 +17,7 @@
         _rotationDegrees = 0.0;
         _red = 128; _green = 128; _blue = 128;
         _alpha = 1.0;
+        _opacity = 1.0;
         _zOrder = 0;
         _strokeWidth = 0;
         _strokeRed = _red; _strokeGreen = _green; _strokeBlue = _blue;

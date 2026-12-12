@@ -50,7 +50,7 @@
     
     self.controlsContainer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 500)];
     self.controlsContainer.center = CGPointMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds));
-    self.controlsContainer.backgroundColor = [[UIColor colorWithWhite:0.1 alpha:0.95]];
+    self.controlsContainer.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.95];
     self.controlsContainer.layer.cornerRadius = 16;
     self.controlsContainer.layer.shadowColor = [UIColor blackColor].CGColor;
     self.controlsContainer.layer.shadowOpacity = 0.5;
@@ -232,6 +232,7 @@
     if (CGRectGetWidth(roi) > 50 && CGRectGetHeight(roi) > 50) {
         self.roiSelectionEnabled = NO;
         [self updateROI:roi];
+        [self.roiOverlay removeGestureRecognizer:self.tapGesture];
         [self.roiOverlay removeFromSuperview];
         self.roiOverlay = nil;
         self.roiOverlay = [[UIView alloc] initWithFrame:self.view.bounds];
@@ -241,7 +242,6 @@
         self.roiOverlay.layer.cornerRadius = 4;
         self.roiOverlay.hidden = YES;
         [self.view addSubview:self.roiOverlay];
-        [self.tapGesture removeFromRecognizer];
         self.tapGesture = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(roiSelectionTapped:)];
         self.tapGesture.numberOfTapsRequired = 2;
         [self.roiOverlay addGestureRecognizer:self.tapGesture];
@@ -296,15 +296,32 @@
 
 - (void)loadReferenceImage:(UIImage *)image {
     self.referenceImage = image;
-    self.loadImageBtn.setTitle:[NSString stringWithFormat:@"✓ Image Loaded (%lu×%lu)",
-                                 (unsigned long)image.size.width, (unsigned long)image.size.height];
+    [self.loadImageBtn setTitle:[NSString stringWithFormat:@"✓ Image Loaded (%lu×%lu)",
+                                  (unsigned long)image.size.width, (unsigned long)image.size.height]
+                        forState:UIControlStateNormal];
     self.loadImageBtn.backgroundColor = [UIColor systemGreenColor];
 }
 
 - (void)clearReferenceImage {
     self.referenceImage = nil;
-    self.loadImageBtn.setTitle:@"Load Reference Image";
+    [self.loadImageBtn setTitle:@"Load Reference Image" forState:UIControlStateNormal];
     self.loadImageBtn.backgroundColor = [UIColor systemBlueColor];
+}
+
+- (void)setLayerLimit:(NSInteger)limit {
+    [self.executionController setMaxLayers:limit];
+}
+
+- (NSInteger)layerLimit {
+    return self.executionController ? self.executionController.maxLayers : 200;
+}
+
+- (void)setTouchDelay:(NSTimeInterval)ms {
+    [self.executionController setTouchDelay:ms];
+}
+
+- (NSTimeInterval)touchDelay {
+    return self.executionController ? self.executionController.touchDelayMs : 15.0;
 }
 
 - (void)updateROI:(CGRect)rect {

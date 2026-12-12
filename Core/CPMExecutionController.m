@@ -9,6 +9,10 @@
 #import "CPMVinylShape.h"
 #import "OverlayCommon.h"
 
+static inline CGFloat clamp(CGFloat value, CGFloat min, CGFloat max) {
+    return MAX(min, MIN(max, value));
+}
+
 @interface CPMExecutionController ()
 @property (nonatomic, assign, readwrite) CPMAutomationStep currentState;
 @property (nonatomic, assign, readwrite) CGFloat progress;
@@ -166,8 +170,8 @@
 
 - (void)placeShape:(CPMVinylShape *)shape atIndex:(NSUInteger)index total:(NSUInteger)total {
     // Convert shape parameters to touch actions
-    CGPoint screenPos = [self calibration].mappedPositionFromImagePosition:shape.position
-                                                                 roiRect:self.referenceROIRect;
+    CGPoint screenPos = [[self calibration] mappedPositionFromImagePosition:shape.position
+                                                                    roiRect:self.referenceROIRect];
     
     // 1. Tap "Add Shape" button
     CPMUIElementAnchor *addAnchor = [[self calibration] anchorForType:CPMUIElementTypeAddShape];

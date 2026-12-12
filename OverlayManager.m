@@ -15,12 +15,22 @@
 #import "OverlayCommon.h"
 #import "OverlayView.h"
 #import "SettingsViewController.h"
+#import "CPMExecutionController.h"
+#import "CPMAutoDrawViewController.h"
 #import <math.h>
 #import <QuartzCore/QuartzCore.h>
 
+static UIColor *GalaxyAccentColor(void) {
+    return [UIColor colorWithRed:0.59 green:0.48 blue:0.96 alpha:1.0];
+}
+
+static UIColor *GalaxyButtonColor(void) {
+    return [UIColor colorWithRed:0.10 green:0.11 blue:0.23 alpha:0.94];
+}
+
 #pragma mark - Private interface (must be first so the window can call us)
 
-@interface OverlayManager () <UIGestureRecognizerDelegate, OverlayViewCropDelegate>
+@interface OverlayManager () <UIGestureRecognizerDelegate, OverlayViewCropDelegate, CPMExecutionControllerDelegate, CPMAutoDrawViewControllerDelegate>
 
 @property (nonatomic, strong, readwrite) UIWindow *overlayWindow;
 @property (nonatomic, strong, readwrite) UIView *overlayContainer;
@@ -28,8 +38,8 @@
 @property (nonatomic, assign, readwrite) BOOL isLocked;
 
 // CPM Automation properties
-@property (nonatomic, strong, readwrite, nullable) id executionController;
-@property (nonatomic, strong, readwrite, nullable) id autoDrawViewController;
+@property (nonatomic, strong, readwrite, nullable) CPMExecutionController *executionController;
+@property (nonatomic, strong, readwrite, nullable) CPMAutoDrawViewController *autoDrawViewController;
 @property (nonatomic, assign, readwrite) BOOL isAutoDrawRunning;
 @property (nonatomic, assign, readwrite) CGFloat autoDrawProgress;
 @property (nonatomic, assign, readwrite) BOOL isSettingsVisible;
@@ -221,7 +231,7 @@
     }
 
     if (![_defaults boolForKey:kDefaultsWelcomeShown]) {
-        [self showToast:[NSString stringWithFormat:@"Overlay v%@  ·  ⚙️ menü", kOLVersion]];
+        [self showToast:[NSString stringWithFormat:@"MorningStarMods  ·  v%@  ·  Settings ⚙️", kOLVersion]];
         [_defaults setBool:YES forKey:kDefaultsWelcomeShown];
     }
 }
@@ -384,7 +394,8 @@
     CGFloat size = 52.0;
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
     btn.frame = CGRectMake(0, 0, size, size);
-    btn.accessibilityLabel = @"Overlay menü";
+    btn.accessibilityLabel = @"MorningStarMods settings";
+    btn.backgroundColor = GalaxyButtonColor();
 
     UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleDark];
     UIVisualEffectView *blurView = [[UIVisualEffectView alloc] initWithEffect:blur];
@@ -399,7 +410,7 @@
     btn.titleLabel.font = [UIFont systemFontOfSize:22];
     btn.layer.cornerRadius = size / 2.0;
     btn.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
-    btn.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.28].CGColor;
+    btn.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.42].CGColor;
     btn.layer.shadowColor = [UIColor blackColor].CGColor;
     btn.layer.shadowOpacity = 0.45;
     btn.layer.shadowRadius = 10;
@@ -435,11 +446,11 @@
 - (void)createEdgeTab {
     UIButton *tab = [UIButton buttonWithType:UIButtonTypeCustom];
     tab.frame = CGRectMake(0, 0, 26, 52);
-    tab.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.62];
+    tab.backgroundColor = GalaxyButtonColor();
     tab.layer.cornerRadius = 10;
     tab.layer.maskedCorners = kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner;
     tab.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
-    tab.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.18].CGColor;
+    tab.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.35].CGColor;
     [tab setTitle:@"⚙" forState:UIControlStateNormal];
     tab.titleLabel.font = [UIFont systemFontOfSize:14];
     tab.hidden = YES;
@@ -518,7 +529,7 @@
     [_defaults setBool:hidden forKey:kDefaultsMenuHidden];
     if (hidden) {
         [self hideQuickMenu];
-        [self showToast:@"Menü gizlendi — kenar ⚙"];
+        [self showToast:@"Menu hidden — use the edge tab ⚙"];
     }
 }
 
@@ -537,10 +548,12 @@
     blurView.clipsToBounds = YES;
     [btn insertSubview:blurView atIndex:0];
     [btn setTitle:title forState:UIControlStateNormal];
+    [btn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     btn.titleLabel.font = [UIFont systemFontOfSize:20];
+    btn.backgroundColor = GalaxyButtonColor();
     btn.layer.cornerRadius = size / 2.0;
     btn.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
-    btn.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.28].CGColor;
+    btn.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.42].CGColor;
     btn.layer.shadowColor = [UIColor blackColor].CGColor;
     btn.layer.shadowOpacity = 0.45;
     btn.layer.shadowRadius = 10;
@@ -555,7 +568,7 @@
     for (UIButton *b in self.quickButtons) [b removeFromSuperview];
     UIView *root = self.overlayWindow.rootViewController.view;
     NSArray *titles = @[ @"✂️", @"🔒", @"👁", @"✨", @"📐", @"🎨" ];
-    NSArray *labels = @[ @"Kırp", @"Kilit", @"Göster", @"Warp", @"Perspektif", @"Renk" ];
+    NSArray *labels = @[ @"Crop", @"Lock", @"Show", @"Warp", @"Perspective", @"Color" ];
     NSMutableArray *btns = [NSMutableArray array];
     for (NSInteger i = 0; i < 6; i++) {
         UIButton *b = [self makeRoundToolButton:titles[i]];
@@ -572,9 +585,9 @@
 - (void)refreshQuickButtonFaces {
     if (self.quickButtons.count < 6) return;
     [self.quickButtons[1] setTitle:self.isLocked ? @"🔒" : @"🔓" forState:UIControlStateNormal];
-    self.quickButtons[1].accessibilityLabel = self.isLocked ? @"Kilidi aç" : @"Kilitle";
+    self.quickButtons[1].accessibilityLabel = self.isLocked ? @"Unlock" : @"Lock";
     [self.quickButtons[2] setTitle:self.isOverlayVisible ? @"👁" : @"🙈" forState:UIControlStateNormal];
-    self.quickButtons[2].accessibilityLabel = self.isOverlayVisible ? @"Overlay gizle" : @"Overlay göster";
+    self.quickButtons[2].accessibilityLabel = self.isOverlayVisible ? @"Hide overlay" : @"Show overlay";
 }
 
 - (void)layoutQuickButtonsFromHub:(BOOL)collapsed {
@@ -657,13 +670,13 @@
         case 1:
             [self toggleLock];
             [self refreshQuickButtonFaces];
-            [self showToast:self.isLocked ? @"Kilitlendi" : @"Kilit açıldı"];
+            [self showToast:self.isLocked ? @"Locked" : @"Unlocked"];
             if (self.isLocked) [self endAllEditModes];
             break;
         case 2:
             [self toggleOverlay];
             [self refreshQuickButtonFaces];
-            [self showToast:self.isOverlayVisible ? @"Overlay görünür" : @"Overlay gizli"];
+            [self showToast:self.isOverlayVisible ? @"Overlay visible" : @"Overlay hidden"];
             break;
         case 3:
             [self hideQuickMenu];
@@ -804,14 +817,14 @@
 - (void)handleDoubleTap:(UITapGestureRecognizer *)g {
     if (self.isLocked || _cropModeEnabled || _colorPickModeEnabled) return;
     [self resetTransform];
-    [self showToast:@"Konum sıfırlandı"];
+    [self showToast:@"Position reset"];
 }
 
 - (void)handleLongPress:(UILongPressGestureRecognizer *)g {
     if (_cropModeEnabled || _warpModeEnabled || _perspectiveModeEnabled || _colorPickModeEnabled) return;
     if (g.state != UIGestureRecognizerStateBegan) return;
     [self toggleLock];
-    [self showToast:self.isLocked ? @"Kilitlendi — dokunmalar oyuna geçer" : @"Kilit açıldı"];
+    [self showToast:self.isLocked ? @"Locked — touches pass through to the game" : @"Unlocked"];
 }
 
 - (void)clampOverlayToScreen {
@@ -1361,7 +1374,7 @@
 - (BOOL)prepareEditMode {
     if (![NSThread isMainThread]) return NO;
     if (self.isLocked) {
-        [self showToast:@"Önce kilidi açın"];
+        [self showToast:@"Unlock the overlay first"];
         return NO;
     }
     if (self.isSettingsVisible) [self hideSettingsPanel];
@@ -1402,8 +1415,8 @@
     self.overlayView.uncroppedSize = base;
     self.overlayView.cropModeEnabled = YES;
     [self applyContainerTransform];
-    [self showEditBarTitle:@"Kırpma" resetTitle:@"Sıfırla" reset:@selector(resetCrop) done:@selector(endCropMode)];
-    [self showToast:@"Görsel sabit — çerçeveyi sürükleyin"];
+    [self showEditBarTitle:@"Crop" resetTitle:@"Reset" reset:@selector(resetCrop) done:@selector(endCropMode)];
+    [self showToast:@"The image stays fixed — drag the frame"];
 }
 
 - (void)endCropMode {
@@ -1432,8 +1445,8 @@
     _warpModeEnabled = YES;
     self.overlayView.warpModeEnabled = YES;
     [self applyContainerTransform];
-    [self showEditBarTitle:@"Warp / Distort" resetTitle:@"Sıfırla" reset:@selector(resetWarp) done:@selector(endWarpMode)];
-    [self showToast:@"3×3 ızgara — köşeler distort, iç noktalar warp"];
+    [self showEditBarTitle:@"Warp / Distort" resetTitle:@"Reset" reset:@selector(resetWarp) done:@selector(endWarpMode)];
+    [self showToast:@"3×3 grid — drag corners to distort and inner points to warp"];
 }
 
 - (void)endWarpMode {
@@ -1462,8 +1475,8 @@
     _perspectiveModeEnabled = YES;
     self.overlayView.perspectiveModeEnabled = YES;
     [self applyContainerTransform];
-    [self showEditBarTitle:@"Perspektif" resetTitle:@"Sıfırla" reset:@selector(resetPerspective) done:@selector(endPerspectiveMode)];
-    [self showToast:@"Kenar tutamaçları: pitch / yaw"];
+    [self showEditBarTitle:@"Perspective" resetTitle:@"Reset" reset:@selector(resetPerspective) done:@selector(endPerspectiveMode)];
+    [self showToast:@"Drag edge handles to adjust pitch and yaw"];
 }
 
 - (void)endPerspectiveMode {
@@ -1502,7 +1515,7 @@
 
     UIButton *resetBtn = [UIButton buttonWithType:UIButtonTypeSystem];
     resetBtn.frame = CGRectMake(w - 176, 12, 78, 32);
-    [resetBtn setTitle:(resetTitle.length ? resetTitle : @"Sıfırla") forState:UIControlStateNormal];
+    [resetBtn setTitle:(resetTitle.length ? resetTitle : @"Reset") forState:UIControlStateNormal];
     [resetBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     resetBtn.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     resetBtn.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.12];
@@ -1513,10 +1526,12 @@
 
     UIButton *doneBtn = [UIButton buttonWithType:UIButtonTypeSystem];
     doneBtn.frame = CGRectMake(w - 90, 12, 78, 32);
-    [doneBtn setTitle:@"Tamam" forState:UIControlStateNormal];
+    [doneBtn setTitle:@"Done" forState:UIControlStateNormal];
     [doneBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     doneBtn.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    doneBtn.backgroundColor = [UIColor systemBlueColor];
+    doneBtn.backgroundColor = GalaxyButtonColor();
+    doneBtn.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
+    doneBtn.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.35].CGColor;
     doneBtn.layer.cornerRadius = 10;
     doneBtn.exclusiveTouch = YES;
     [doneBtn addTarget:self action:done forControlEvents:UIControlEventTouchUpInside];
@@ -1550,7 +1565,7 @@
     }
     if (![self prepareEditMode]) return;
     if (!self.overlayView.image) {
-        [self showToast:@"Önce bir görsel seçin"];
+        [self showToast:@"Select an image first"];
         return;
     }
     [self endCropMode];
@@ -1567,7 +1582,7 @@
     [self showColorPickBar];
     [self installPickerCatcher];
     [self ensurePickerLoupe];
-    [self showToast:@"Opaklık %100 — overlay’den renk al"];
+    [self showToast:@"Opacity set to 100% — pick a color from the overlay"];
 }
 
 - (void)showColorPickBar {
@@ -1711,11 +1726,11 @@
 
 - (void)copyPickedColor {
     if (_pickedColorHex.length == 0) {
-        [self showToast:@"Önce bir renk seçin"];
+        [self showToast:@"Select a color first"];
         return;
     }
     [UIPasteboard generalPasteboard].string = _pickedColorHex;
-    [self showToast:[NSString stringWithFormat:@"%@ kopyalandı", _pickedColorHex]];
+    [self showToast:[NSString stringWithFormat:@"%@ copied", _pickedColorHex]];
 }
 
 - (void)resetTransform {
@@ -2053,7 +2068,10 @@
     }
     
     for (UIView *subview in [self.overlayWindow.rootViewController.view subviews]) {
-        if ([subview isKindOfClass:[UIView class]] && subview.backgroundColor && subview.backgroundColor.alpha < 1.0) {
+        if ([subview isKindOfClass:[UIView class]] && subview.backgroundColor) {
+            CGFloat red=0, green=0, blue=0, alpha=1.0;
+            [subview.backgroundColor getRed:&red green:&green blue:&blue alpha:&alpha];
+            if (alpha >= 1.0) continue;
             if (subview.alpha < 1.0 && subview.bounds.size.width > 100) {
                 dim = subview;
                 break;

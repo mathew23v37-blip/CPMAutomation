@@ -61,27 +61,6 @@ static NSString * const kCPMDefaultsLastSessionShapes = @"cpm_last_session_shape
 static NSString * const kCPMDefaultsEmergencyStop = @"cpm_emergency_stop";
 
 /* ==========================================================================
- * CPM Shape Primitive Types (matching CPM's vinyl editor)
- * ========================================================================== */
-typedef NS_ENUM(NSInteger, CPMShapeType) {
-    CPMShapeTypeSquare = 0,
-    CPMShapeTypeCircle = 1,
-    CPMShapeTypeTriangle = 2,
-    CPMShapeTypeLine = 3,
-    CPMShapeTypePolygon = 4,
-    CPMShapeTypeCustom = 5
-};
-
-/* ==========================================================================
- * CPM Color Quantization Options
- * ========================================================================== */
-typedef NS_ENUM(NSInteger, CPMColorQuantizationMode) {
-    CPMColorQuantizationKMeans = 0,    // K-Means clustering
-    CPMColorQuantizationMedianCut = 1, // Median cut algorithm
-    CPMColorQuantizationPopularity = 2 // Popularity-based quantization
-};
-
-/* ==========================================================================
  * CPM Execution States
  * ========================================================================== */
 typedef NS_ENUM(NSInteger, CPMExecutionState) {

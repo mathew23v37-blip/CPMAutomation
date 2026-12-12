@@ -8,12 +8,22 @@
 #import "OverlayManager.h"
 #import "OverlayCommon.h"
 #import <PhotosUI/PhotosUI.h>
+#import <QuartzCore/QuartzCore.h>
 #import <math.h>
+
+static UIColor *GalaxyAccentColor(void) {
+    return [UIColor colorWithRed:0.59 green:0.48 blue:0.96 alpha:1.0];
+}
+
+static UIColor *GalaxyButtonColor(void) {
+    return [UIColor colorWithRed:0.10 green:0.11 blue:0.23 alpha:0.94];
+}
 
 @interface SettingsViewController () <PHPickerViewControllerDelegate, UIGestureRecognizerDelegate>
 @property (nonatomic, strong) UIScrollView *scrollView;
 @property (nonatomic, strong) UIView *contentView;
 @property (nonatomic, strong) UIVisualEffectView *blurView;
+@property (nonatomic, strong) CAGradientLayer *themeGradient;
 @property (nonatomic, strong) UIButton *imageSelectButton;
 @property (nonatomic, strong) UIButton *pasteButton;
 @property (nonatomic, strong) UIImageView *imagePreview;
@@ -74,11 +84,22 @@
     self.blurView.layer.cornerRadius = 22;
     self.blurView.clipsToBounds = YES;
     self.blurView.userInteractionEnabled = YES;
+    self.blurView.contentView.backgroundColor =
+        [UIColor colorWithRed:0.025 green:0.035 blue:0.11 alpha:0.82];
+    self.themeGradient = [CAGradientLayer layer];
+    self.themeGradient.colors = @[
+        (id)[UIColor colorWithRed:0.12 green:0.08 blue:0.28 alpha:0.72].CGColor,
+        (id)[UIColor colorWithRed:0.025 green:0.045 blue:0.14 alpha:0.18].CGColor,
+        (id)[UIColor colorWithRed:0.10 green:0.06 blue:0.24 alpha:0.52].CGColor
+    ];
+    self.themeGradient.startPoint = CGPointMake(0.0, 0.0);
+    self.themeGradient.endPoint = CGPointMake(1.0, 1.0);
+    [self.blurView.contentView.layer insertSublayer:self.themeGradient atIndex:0];
     [self.view addSubview:self.blurView];
 
     UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 1.0 / [UIScreen mainScreen].scale)];
     hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    hairline.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.18];
+    hairline.backgroundColor = [GalaxyAccentColor() colorWithAlphaComponent:0.34];
     [self.blurView.contentView addSubview:hairline];
 
     self.scrollView = [[UIScrollView alloc] initWithFrame:self.view.bounds];
@@ -107,6 +128,7 @@
     self.scrollView.frame = self.view.bounds;
     self.scrollView.contentSize = CGSizeMake(self.view.bounds.size.width, h);
     self.contentView.frame = CGRectMake(0, 0, self.view.bounds.size.width, h);
+    self.themeGradient.frame = self.blurView.contentView.bounds;
 }
 
 #pragma mark - UI
@@ -117,13 +139,13 @@
     CGFloat y = 0;
 
     UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(p, 16, sw - 52, 24)];
-    title.text = @"Overlay";
+    title.text = @"MorningStarMods";
     title.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     title.textColor = [UIColor whiteColor];
     [self.contentView addSubview:title];
 
     UILabel *ver = [[UILabel alloc] initWithFrame:CGRectMake(p, 40, sw - 52, 16)];
-    ver.text = [NSString stringWithFormat:@"Ayarlar  ·  v%@", kOLVersion];
+    ver.text = [NSString stringWithFormat:@"Settings  ·  v%@", kOLVersion];
     ver.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
     ver.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.45];
     [self.contentView addSubview:ver];
@@ -133,7 +155,9 @@
     [closeBtn setTitle:@"✕" forState:UIControlStateNormal];
     closeBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [closeBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    closeBtn.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.12];
+    closeBtn.backgroundColor = GalaxyButtonColor();
+    closeBtn.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
+    closeBtn.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.34].CGColor;
     closeBtn.layer.cornerRadius = 17;
     closeBtn.exclusiveTouch = YES;
     [closeBtn addTarget:self action:@selector(closeTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -142,7 +166,7 @@
     y = 68;
 
     /* GÖRSEL */
-    y = [self section:@"GÖRSEL" y:y];
+    y = [self section:@"IMAGE" y:y];
     UIView *imgCard = [self cardAtY:y height:88];
     self.imagePreview = [[UIImageView alloc] initWithFrame:CGRectMake(10, 10, 68, 68)];
     self.imagePreview.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.08];
@@ -154,15 +178,15 @@
     [imgCard addSubview:self.imagePreview];
 
     CGFloat bw = sw - 10 - 68 - 10 - 10;
-    self.imageSelectButton = [self actionButton:@"Galeriden seç"
+    self.imageSelectButton = [self actionButton:@"Choose from Photos"
                                           frame:CGRectMake(88, 12, bw, 30)
-                                          color:[[UIColor systemBlueColor] colorWithAlphaComponent:0.85]
+                                          color:GalaxyButtonColor()
                                      titleColor:[UIColor whiteColor]];
     self.imageSelectButton.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
     [self.imageSelectButton addTarget:self action:@selector(selectImageTapped) forControlEvents:UIControlEventTouchUpInside];
     [imgCard addSubview:self.imageSelectButton];
 
-    self.pasteButton = [self actionButton:@"Panodan yapıştır"
+    self.pasteButton = [self actionButton:@"Paste from Clipboard"
                                     frame:CGRectMake(88, 46, bw, 30)
                                     color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                                titleColor:[UIColor whiteColor]];
@@ -172,8 +196,8 @@
     y = CGRectGetMaxY(imgCard.frame) + 14;
 
     /* BOYUT */
-    y = [self section:@"BOYUT" y:y];
-    self.sizeModeControl = [[UISegmentedControl alloc] initWithItems:@[@"Fotoğrafa göre", @"Özel"]];
+    y = [self section:@"SIZE" y:y];
+    self.sizeModeControl = [[UISegmentedControl alloc] initWithItems:@[@"Fit to Image", @"Custom"]];
     self.sizeModeControl.frame = CGRectMake(p, y, sw, 34);
     self.sizeModeControl.selectedSegmentIndex = 0;
     [self styleSegment:self.sizeModeControl];
@@ -185,11 +209,11 @@
     self.sizeInfoLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightRegular];
     self.sizeInfoLabel.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.62];
     self.sizeInfoLabel.numberOfLines = 2;
-    self.sizeInfoLabel.text = @"Görsel seçilmedi";
+    self.sizeInfoLabel.text = @"No image selected";
     [self.contentView addSubview:self.sizeInfoLabel];
 
     y += 40;
-    self.customSizeButton = [self actionButton:@"Genişlik × yükseklik"
+    self.customSizeButton = [self actionButton:@"Custom Width × Height"
                                          frame:CGRectMake(p, y, sw, 40)
                                          color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                                     titleColor:[UIColor whiteColor]];
@@ -212,8 +236,8 @@
     y += 46;
 
     /* ŞEFFAFLIK + ÖLÇEK */
-    y = [self section:@"GÖRÜNÜRLÜK" y:y];
-    y = [self addNamedSlider:@"Opaklık" y:y sw:sw p:p color:[UIColor systemBlueColor]
+    y = [self section:@"APPEARANCE" y:y];
+    y = [self addNamedSlider:@"Opacity" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0.05f max:1.0f action:@selector(opacityChanged:)
                         unit:@"%" bind:^(UISlider *s, UILabel *l) {
                             self.opacitySlider = s;
@@ -232,7 +256,7 @@
         [self.contentView addSubview:b];
     }
     y += 40;
-    y = [self addNamedSlider:@"Ölçek" y:y sw:sw p:p color:[UIColor systemTealColor]
+    y = [self addNamedSlider:@"Scale" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0.2f max:4.0f action:@selector(scaleChanged:)
                         unit:@"×" bind:^(UISlider *s, UILabel *l) {
                             self.scaleSlider = s;
@@ -240,17 +264,17 @@
                         }];
 
     /* RENK */
-    y = [self section:@"RENK" y:y];
-    UIButton *pickBtn = [self actionButton:@"Renk seç (eyedropper)"
+    y = [self section:@"COLOR" y:y];
+    UIButton *pickBtn = [self actionButton:@"Pick Color"
                                      frame:CGRectMake(p, y, sw, 42)
-                                     color:[UIColor systemPinkColor]
+                                     color:GalaxyButtonColor()
                                 titleColor:[UIColor whiteColor]];
     pickBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [pickBtn addTarget:self action:@selector(colorPickTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:pickBtn];
     y += 48;
     UILabel *pickHint = [[UILabel alloc] initWithFrame:CGRectMake(p + 2, y, sw - 4, 34)];
-    pickHint.text = @"Seçerken overlay %100 opak olur; bitince eski şeffaflık geri gelir. Renk kodu (#RRGGBB) gösterilir.";
+    pickHint.text = @"The overlay becomes fully opaque while picking, then returns to its previous opacity. The color code (#RRGGBB) is shown.";
     pickHint.font = [UIFont systemFontOfSize:11];
     pickHint.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
     pickHint.numberOfLines = 2;
@@ -258,8 +282,8 @@
     y += 38;
 
     /* DÖNDÜRME */
-    y = [self section:@"DÖNDÜRME" y:y];
-    y = [self addNamedSlider:@"Z ekseni" y:y sw:sw p:p color:[UIColor systemOrangeColor]
+    y = [self section:@"ROTATION" y:y];
+    y = [self addNamedSlider:@"Z Axis" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:-180.0f max:180.0f action:@selector(rotationChanged:)
                         unit:@"°" bind:^(UISlider *s, UILabel *l) {
                             self.rotationSlider = s;
@@ -280,47 +304,47 @@
     y += 50;
 
     /* KIRPMA */
-    y = [self section:@"KIRPMA" y:y];
-    UIButton *cropModeBtn = [self actionButton:@"Tutamaçlarla kırp"
+    y = [self section:@"CROP" y:y];
+    UIButton *cropModeBtn = [self actionButton:@"Adjust Crop Handles"
                                          frame:CGRectMake(p, y, sw, 42)
-                                         color:[UIColor systemPurpleColor]
+                                         color:GalaxyButtonColor()
                                     titleColor:[UIColor whiteColor]];
     cropModeBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [cropModeBtn addTarget:self action:@selector(cropModeTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:cropModeBtn];
     y += 48;
     UILabel *cropHint = [[UILabel alloc] initWithFrame:CGRectMake(p + 2, y, sw - 4, 34)];
-    cropHint.text = @"Görsel yerinde kalır; sadece kırpma çerçevesi hareket eder. Tamam deyince uygulanır.";
+    cropHint.text = @"The image stays in place while you move the crop frame. Changes are applied when you finish.";
     cropHint.font = [UIFont systemFontOfSize:11];
     cropHint.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
     cropHint.numberOfLines = 2;
     [self.contentView addSubview:cropHint];
     y += 38;
-    y = [self addNamedSlider:@"Sol" y:y sw:sw p:p color:[UIColor systemPurpleColor]
+    y = [self addNamedSlider:@"Left" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0 max:0.80f action:@selector(cropChanged:)
                         unit:@"%" bind:^(UISlider *s, UILabel *l) {
                             self.cropLeftSlider = s;
                             self.cropLeftValueLabel = l;
                         }];
-    y = [self addNamedSlider:@"Sağ" y:y sw:sw p:p color:[UIColor systemPurpleColor]
+    y = [self addNamedSlider:@"Right" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0 max:0.80f action:@selector(cropChanged:)
                         unit:@"%" bind:^(UISlider *s, UILabel *l) {
                             self.cropRightSlider = s;
                             self.cropRightValueLabel = l;
                         }];
-    y = [self addNamedSlider:@"Üst" y:y sw:sw p:p color:[UIColor systemPurpleColor]
+    y = [self addNamedSlider:@"Top" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0 max:0.80f action:@selector(cropChanged:)
                         unit:@"%" bind:^(UISlider *s, UILabel *l) {
                             self.cropTopSlider = s;
                             self.cropTopValueLabel = l;
                         }];
-    y = [self addNamedSlider:@"Alt" y:y sw:sw p:p color:[UIColor systemPurpleColor]
+    y = [self addNamedSlider:@"Bottom" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:0 max:0.80f action:@selector(cropChanged:)
                         unit:@"%" bind:^(UISlider *s, UILabel *l) {
                             self.cropBottomSlider = s;
                             self.cropBottomValueLabel = l;
                         }];
-    UIButton *resetCrop = [self actionButton:@"Kırpmayı sıfırla"
+    UIButton *resetCrop = [self actionButton:@"Reset Crop"
                                        frame:CGRectMake(p, y, sw, 34)
                                        color:[[UIColor whiteColor] colorWithAlphaComponent:0.08]
                                   titleColor:[UIColor whiteColor]];
@@ -330,23 +354,23 @@
     y += 46;
 
     /* ÇARPIT / WARP */
-    y = [self section:@"ÇARPIT" y:y];
-    UIButton *warpModeBtn = [self actionButton:@"Warp tutamaçları (3×3)"
+    y = [self section:@"WARP" y:y];
+    UIButton *warpModeBtn = [self actionButton:@"Warp Handles (3×3)"
                                          frame:CGRectMake(p, y, sw, 42)
-                                         color:[UIColor systemOrangeColor]
+                                         color:GalaxyButtonColor()
                                     titleColor:[UIColor whiteColor]];
     warpModeBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [warpModeBtn addTarget:self action:@selector(warpModeTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:warpModeBtn];
     y += 48;
     UILabel *warpHint = [[UILabel alloc] initWithFrame:CGRectMake(p + 2, y, sw - 4, 34)];
-    warpHint.text = @"Photoshop Distort + Warp. Köşeler dörtgen çarpıtır, iç noktalar mesh büker.";
+    warpHint.text = @"Distort the corners and adjust the mesh using the inner handles.";
     warpHint.font = [UIFont systemFontOfSize:11];
     warpHint.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
     warpHint.numberOfLines = 2;
     [self.contentView addSubview:warpHint];
     y += 38;
-    UIButton *resetWarp = [self actionButton:@"Warp'ı sıfırla"
+    UIButton *resetWarp = [self actionButton:@"Reset Warp"
                                        frame:CGRectMake(p, y, sw, 34)
                                        color:[[UIColor whiteColor] colorWithAlphaComponent:0.08]
                                   titleColor:[UIColor whiteColor]];
@@ -356,35 +380,35 @@
     y += 46;
 
     /* PERSPEKTİF */
-    y = [self section:@"PERSPEKTİF" y:y];
-    UIButton *perspModeBtn = [self actionButton:@"Tutamaçlarla perspektif"
+    y = [self section:@"PERSPECTIVE" y:y];
+    UIButton *perspModeBtn = [self actionButton:@"Adjust Perspective Handles"
                                           frame:CGRectMake(p, y, sw, 42)
-                                          color:[UIColor systemYellowColor]
-                                     titleColor:[UIColor colorWithWhite:0.12 alpha:1]];
+                                          color:GalaxyButtonColor()
+                                     titleColor:[UIColor whiteColor]];
     perspModeBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [perspModeBtn addTarget:self action:@selector(perspectiveModeTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:perspModeBtn];
     y += 48;
     UILabel *perspHint = [[UILabel alloc] initWithFrame:CGRectMake(p + 2, y, sw - 4, 34)];
-    perspHint.text = @"Kırpma gibi kenar/köşe tutamaçları. Üst-alt pitch, sol-sağ yaw.";
+    perspHint.text = @"Drag the edge and corner handles to adjust pitch and yaw.";
     perspHint.font = [UIFont systemFontOfSize:11];
     perspHint.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
     perspHint.numberOfLines = 2;
     [self.contentView addSubview:perspHint];
     y += 38;
-    y = [self addNamedSlider:@"Pitch X" y:y sw:sw p:p color:[UIColor systemYellowColor]
+    y = [self addNamedSlider:@"Pitch" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:-70.0f max:70.0f action:@selector(pitchChanged:)
                         unit:@"°" bind:^(UISlider *s, UILabel *l) {
                             self.pitchSlider = s;
                             self.pitchValueLabel = l;
                         }];
-    y = [self addNamedSlider:@"Yaw Y" y:y sw:sw p:p color:[UIColor systemYellowColor]
+    y = [self addNamedSlider:@"Yaw" y:y sw:sw p:p color:GalaxyAccentColor()
                          min:-70.0f max:70.0f action:@selector(yawChanged:)
                         unit:@"°" bind:^(UISlider *s, UILabel *l) {
                             self.yawSlider = s;
                             self.yawValueLabel = l;
                         }];
-    UIButton *resetPersp = [self actionButton:@"Perspektifi sıfırla"
+    UIButton *resetPersp = [self actionButton:@"Reset Perspective"
                                         frame:CGRectMake(p, y, sw, 34)
                                         color:[[UIColor whiteColor] colorWithAlphaComponent:0.08]
                                    titleColor:[UIColor whiteColor]];
@@ -394,8 +418,8 @@
     y += 46;
 
     /* SIĞDIRMA */
-    y = [self section:@"SIĞDIRMA" y:y];
-    self.modeControl = [[UISegmentedControl alloc] initWithItems:@[@"Sığdır", @"Doldur", @"Ger"]];
+    y = [self section:@"IMAGE FIT" y:y];
+    self.modeControl = [[UISegmentedControl alloc] initWithItems:@[@"Fit", @"Fill", @"Stretch"]];
     self.modeControl.frame = CGRectMake(p, y, sw, 34);
     self.modeControl.selectedSegmentIndex = 0;
     [self styleSegment:self.modeControl];
@@ -404,21 +428,21 @@
     y += 48;
 
     /* KİLİT */
-    y = [self section:@"KİLİT" y:y];
+    y = [self section:@"LOCK" y:y];
     UIView *lockRow = [self cardAtY:y height:48];
     self.lockLabel = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, sw - 80, 48)];
-    self.lockLabel.text = @"Overlay kilitle";
+    self.lockLabel.text = @"Lock Overlay";
     self.lockLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     self.lockLabel.textColor = [UIColor whiteColor];
     [lockRow addSubview:self.lockLabel];
     self.lockSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
-    self.lockSwitch.onTintColor = [UIColor systemBlueColor];
+    self.lockSwitch.onTintColor = GalaxyAccentColor();
     [self.lockSwitch addTarget:self action:@selector(lockChanged:) forControlEvents:UIControlEventValueChanged];
     self.lockSwitch.frame = CGRectMake(sw - 65, 8.5, 0, 0);
     [lockRow addSubview:self.lockSwitch];
     y = CGRectGetMaxY(lockRow.frame) + 8;
     UILabel *info = [[UILabel alloc] initWithFrame:CGRectMake(p + 2, y, sw - 4, 32)];
-    info.text = @"Kilitliyken overlay hareket etmez, dokunmalar oyuna geçer. Çift dokunuş konumu sıfırlar. Uzun basınca kilitlenir.";
+    info.text = @"When locked, the overlay stays still and touches pass through to the game. Double-tap to reset its position; long-press to lock.";
     info.font = [UIFont systemFontOfSize:11];
     info.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
     info.numberOfLines = 2;
@@ -426,14 +450,14 @@
     y += 40;
 
     /* ÇEVİR */
-    y = [self section:@"ÇEVİR" y:y];
-    UIButton *flipH = [self actionButton:@"Yatay  ↔"
+    y = [self section:@"FLIP" y:y];
+    UIButton *flipH = [self actionButton:@"Horizontal  ↔"
                                    frame:CGRectMake(p, y, (sw - 8) / 2, 42)
                                    color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                               titleColor:[UIColor whiteColor]];
     [flipH addTarget:self action:@selector(flipHTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:flipH];
-    UIButton *flipV = [self actionButton:@"Dikey  ↕"
+    UIButton *flipV = [self actionButton:@"Vertical  ↕"
                                    frame:CGRectMake(p + (sw - 8) / 2 + 8, y, (sw - 8) / 2, 42)
                                    color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                               titleColor:[UIColor whiteColor]];
@@ -442,34 +466,34 @@
     y += 54;
 
     /* GÖRÜNÜM */
-    y = [self section:@"GÖRÜNÜM" y:y];
+    y = [self section:@"OVERLAY STYLE" y:y];
     UIView *borderRow = [self cardAtY:y height:48];
     UILabel *borderLbl = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, sw - 80, 48)];
-    borderLbl.text = @"Kenarlık";
+    borderLbl.text = @"Border";
     borderLbl.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     borderLbl.textColor = [UIColor whiteColor];
     [borderRow addSubview:borderLbl];
     self.borderSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
-    self.borderSwitch.onTintColor = [UIColor systemBlueColor];
+    self.borderSwitch.onTintColor = GalaxyAccentColor();
     [self.borderSwitch addTarget:self action:@selector(borderChanged:) forControlEvents:UIControlEventValueChanged];
     self.borderSwitch.frame = CGRectMake(sw - 65, 8.5, 0, 0);
     [borderRow addSubview:self.borderSwitch];
     y = CGRectGetMaxY(borderRow.frame) + 8;
     UIView *gridRow = [self cardAtY:y height:48];
     UILabel *gridLbl = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, sw - 80, 48)];
-    gridLbl.text = @"Hizalama ızgarası";
+    gridLbl.text = @"Alignment Grid";
     gridLbl.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     gridLbl.textColor = [UIColor whiteColor];
     [gridRow addSubview:gridLbl];
     self.gridSwitch = [[UISwitch alloc] initWithFrame:CGRectZero];
-    self.gridSwitch.onTintColor = [UIColor systemBlueColor];
+    self.gridSwitch.onTintColor = GalaxyAccentColor();
     [self.gridSwitch addTarget:self action:@selector(gridChanged:) forControlEvents:UIControlEventValueChanged];
     self.gridSwitch.frame = CGRectMake(sw - 65, 8.5, 0, 0);
     [gridRow addSubview:self.gridSwitch];
     y = CGRectGetMaxY(gridRow.frame) + 16;
 
     /* KONUM */
-    y = [self section:@"KONUM" y:y];
+    y = [self section:@"POSITION" y:y];
     CGFloat nw = (sw - 16) / 3.0;
     NSArray *nudgeTitles = @[@"← 10", @"↑ 10", @"→ 10", @"← 1", @"↓ 10", @"→ 1"];
     NSArray *nudgeTags = @[@701, @703, @702, @711, @704, @712];
@@ -487,8 +511,8 @@
     }
     y += 88;
 
-    y = [self section:@"YAPIŞTIR" y:y];
-    NSArray *snapTitles = @[@"Orta", @"Sol", @"Sağ", @"Üst", @"Alt"];
+    y = [self section:@"ALIGN" y:y];
+    NSArray *snapTitles = @[@"Center", @"Left", @"Right", @"Top", @"Bottom"];
     CGFloat sw5 = (sw - 16) / 5.0;
     for (NSInteger i = 0; i < 5; i++) {
         UIButton *b = [self actionButton:snapTitles[i]
@@ -502,16 +526,16 @@
     }
     y += 50;
 
-    self.toggleOverlayButton = [self actionButton:@"Overlay göster / gizle"
+    self.toggleOverlayButton = [self actionButton:@"Show / Hide Overlay"
                                             frame:CGRectMake(p, y, sw, 46)
-                                            color:[UIColor systemBlueColor]
+                                            color:GalaxyButtonColor()
                                        titleColor:[UIColor whiteColor]];
     self.toggleOverlayButton.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     [self.toggleOverlayButton addTarget:self action:@selector(toggleOverlayTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.toggleOverlayButton];
     y += 54;
 
-    UIButton *hideMenu = [self actionButton:@"Menü butonunu gizle"
+    UIButton *hideMenu = [self actionButton:@"Hide Menu Button"
                                       frame:CGRectMake(p, y, sw, 44)
                                       color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                                  titleColor:[UIColor whiteColor]];
@@ -519,7 +543,7 @@
     [self.contentView addSubview:hideMenu];
     y += 52;
 
-    UIButton *resetPos = [self actionButton:@"Konumu ortala"
+    UIButton *resetPos = [self actionButton:@"Center Position"
                                       frame:CGRectMake(p, y, sw, 44)
                                       color:[[UIColor whiteColor] colorWithAlphaComponent:0.10]
                                  titleColor:[UIColor whiteColor]];
@@ -527,10 +551,10 @@
     [self.contentView addSubview:resetPos];
     y += 56;
 
-    self.resetButton = [self actionButton:@"Tüm ayarları sıfırla"
+    self.resetButton = [self actionButton:@"Reset All Settings"
                                     frame:CGRectMake(p, y, sw, 46)
-                                    color:[[UIColor systemRedColor] colorWithAlphaComponent:0.16]
-                               titleColor:[UIColor systemRedColor]];
+                                    color:GalaxyButtonColor()
+                               titleColor:[UIColor whiteColor]];
     self.resetButton.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     [self.resetButton addTarget:self action:@selector(resetTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.contentView addSubview:self.resetButton];
@@ -540,10 +564,10 @@
 
 - (UIView *)cardAtY:(CGFloat)y height:(CGFloat)h {
     UIView *c = [[UIView alloc] initWithFrame:CGRectMake(16, y, self.view.bounds.size.width - 32, h)];
-    c.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.07];
+    c.backgroundColor = [[UIColor colorWithRed:0.11 green:0.12 blue:0.25 alpha:1.0] colorWithAlphaComponent:0.76];
     c.layer.cornerRadius = 14;
     c.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
-    c.layer.borderColor = [[UIColor whiteColor] colorWithAlphaComponent:0.10].CGColor;
+    c.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.20].CGColor;
     c.userInteractionEnabled = YES;
     [self.contentView addSubview:c];
     return c;
@@ -553,14 +577,15 @@
     UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(20, y, self.view.bounds.size.width - 40, 18)];
     l.text = text;
     l.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
-    l.textColor = [[UIColor whiteColor] colorWithAlphaComponent:0.42];
+    l.textColor = [GalaxyAccentColor() colorWithAlphaComponent:0.82];
     [self.contentView addSubview:l];
     return y + 24;
 }
 
 - (void)styleSegment:(UISegmentedControl *)c {
     if (@available(iOS 13.0, *)) {
-        c.selectedSegmentTintColor = [UIColor systemBlueColor];
+        c.selectedSegmentTintColor = GalaxyAccentColor();
+        c.backgroundColor = GalaxyButtonColor();
         [c setTitleTextAttributes:@{NSForegroundColorAttributeName: [UIColor whiteColor],
                                     NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold]}
                          forState:UIControlStateNormal];
@@ -571,12 +596,16 @@
 
 - (UIButton *)actionButton:(NSString *)title frame:(CGRect)frame color:(UIColor *)bg titleColor:(UIColor *)tc {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+    (void)bg;
+    (void)tc;
     b.frame = frame;
     [b setTitle:title forState:UIControlStateNormal];
     b.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-    [b setTitleColor:tc forState:UIControlStateNormal];
-    b.backgroundColor = bg;
+    [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    b.backgroundColor = GalaxyButtonColor();
     b.layer.cornerRadius = 12;
+    b.layer.borderWidth = 1.0 / [UIScreen mainScreen].scale;
+    b.layer.borderColor = [GalaxyAccentColor() colorWithAlphaComponent:0.26].CGColor;
     b.exclusiveTouch = YES;
     b.adjustsImageWhenHighlighted = YES;
     return b;
@@ -609,7 +638,8 @@
     s.minimumValue = minValue;
     s.maximumValue = maxValue;
     s.value = minValue > 0 ? minValue : 0;
-    s.minimumTrackTintColor = color;
+    (void)color;
+    s.minimumTrackTintColor = GalaxyAccentColor();
     s.maximumTrackTintColor = [[UIColor whiteColor] colorWithAlphaComponent:0.18];
     [s addTarget:self action:action forControlEvents:UIControlEventValueChanged];
     [self.contentView addSubview:s];
@@ -634,7 +664,7 @@
     self.scaleSlider.value = (float)[mgr currentScale];
     self.scaleValueLabel.text = [NSString stringWithFormat:@"%.1f×", [mgr currentScale]];
     self.lockSwitch.on = mgr.isLocked;
-    self.lockLabel.text = mgr.isLocked ? @"Kilidi aç" : @"Overlay kilitle";
+    self.lockLabel.text = mgr.isLocked ? @"Unlock Overlay" : @"Lock Overlay";
     self.modeControl.selectedSegmentIndex = [mgr contentModeIndex];
     self.imagePreview.image = [mgr currentImage];
     self.sizeModeControl.selectedSegmentIndex = [mgr sizeMode];
@@ -682,13 +712,13 @@
     if (native.width > 0) {
         BOOL clamped = (native.width > overlay.width + 0.5 || native.height > overlay.height + 0.5);
         self.sizeInfoLabel.text = [NSString stringWithFormat:
-            @"Fotoğraf %.0f × %.0f px  (%@)\nOverlay %.0f × %.0f pt%@",
+            @"Image %.0f × %.0f px  (%@)\nOverlay %.0f × %.0f pt%@",
             native.width, native.height, ratio,
             overlay.width, overlay.height,
-            clamped ? @"  ·  ekrana sığdırıldı" : @""];
+            clamped ? @"  ·  scaled to fit" : @""];
     } else {
         self.sizeInfoLabel.text = [NSString stringWithFormat:
-            @"Görsel yok — overlay %.0f × %.0f pt", overlay.width, overlay.height];
+            @"No image — overlay %.0f × %.0f pt", overlay.width, overlay.height];
     }
 }
 
@@ -712,14 +742,14 @@
 - (void)pasteTapped {
     UIImage *img = [UIPasteboard generalPasteboard].image;
     if (!img) {
-        [self showAlert:@"Pano boş" msg:@"Önce bir görsel kopyalayın."];
+        [self showAlert:@"Clipboard Empty" msg:@"Copy an image first."];
         return;
     }
     [[OverlayManager sharedManager] setOverlayImage:img];
     self.imagePreview.image = img;
     [self refreshSizeInfo];
     [self tick];
-    [[OverlayManager sharedManager] showToast:@"Görsel panodan alındı"];
+    [[OverlayManager sharedManager] showToast:@"Image pasted from clipboard"];
 }
 
 - (void)sizeModeChanged:(UISegmentedControl *)c {
@@ -733,25 +763,25 @@
     OverlayManager *mgr = [OverlayManager sharedManager];
     CGSize cur = [mgr sizeMode] == 1 ? [mgr customSize] : [mgr currentOverlaySize];
     UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:@"Özel boyut"
-        message:@"Overlay genişliği × yüksekliği (nokta). Fotoğraf oranından bağımsızdır."
+        alertControllerWithTitle:@"Custom Size"
+        message:@"Overlay width × height in points. Independent of the image aspect ratio."
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
         tf.keyboardType = UIKeyboardTypeDecimalPad;
-        tf.placeholder = @"Genişlik";
+        tf.placeholder = @"Width";
         tf.text = [NSString stringWithFormat:@"%.0f", cur.width];
         tf.textAlignment = NSTextAlignmentCenter;
     }];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
         tf.keyboardType = UIKeyboardTypeDecimalPad;
-        tf.placeholder = @"Yükseklik";
+        tf.placeholder = @"Height";
         tf.text = [NSString stringWithFormat:@"%.0f", cur.height];
         tf.textAlignment = NSTextAlignmentCenter;
     }];
-    [alert addAction:[UIAlertAction actionWithTitle:@"İptal" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *a) {
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *a) {
         [mgr restoreKeyWindow];
     }]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Uygula" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *a) {
+    [alert addAction:[UIAlertAction actionWithTitle:@"Apply" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *a) {
         CGFloat w = [alert.textFields[0].text doubleValue];
         CGFloat h = [alert.textFields[1].text doubleValue];
         if (w < 40) w = 40;
@@ -942,7 +972,7 @@
 
 - (void)lockChanged:(UISwitch *)sw {
     [[OverlayManager sharedManager] setLocked:sw.isOn];
-    self.lockLabel.text = sw.isOn ? @"Kilidi aç" : @"Overlay kilitle";
+    self.lockLabel.text = sw.isOn ? @"Unlock Overlay" : @"Lock Overlay";
     [self tick];
 }
 
@@ -981,11 +1011,11 @@
 
 - (void)resetTapped {
     UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:@"Sıfırla"
-        message:@"Tüm ayarlar ve görsel silinecek."
+        alertControllerWithTitle:@"Reset All Settings"
+        message:@"All settings and the current image will be deleted."
         preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"İptal" style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Sıfırla" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *a) {
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *a) {
         OverlayManager *mgr = [OverlayManager sharedManager];
         [mgr resetAllSettings];
         [self loadState];
@@ -1025,7 +1055,7 @@
 - (void)showAlert:(NSString *)title msg:(NSString *)msg {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:msg
                                                         preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"Tamam" style:UIAlertActionStyleDefault handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:a animated:YES completion:nil];
 }
 

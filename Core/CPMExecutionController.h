@@ -46,7 +46,7 @@ typedef NS_ENUM(NSInteger, CPMAutomationStep) {
 @property (nonatomic, assign, readonly) BOOL emergencyStopActive;
 
 @property (nonatomic, strong, nullable) UIImage *referenceImage;
-@property (nonatomic, assign, nullable) CGRect referenceROIRect;
+@property (nonatomic, assign) CGRect referenceROIRect;
 
 // Configuration
 @property (nonatomic, assign) NSInteger maxLayers;              // Default: 200

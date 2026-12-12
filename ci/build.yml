@@ -31,12 +31,14 @@ jobs:
           fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
+          echo "Deployment target: iOS 15.6"
       - name: Check sources
         run: python3 scripts/check_objc.py
       - name: Build
         run: |
           set -euo pipefail
           export SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export IPHONEOS_DEPLOYMENT_TARGET=15.6
           make clean
           make
           test -s Overlay.dylib

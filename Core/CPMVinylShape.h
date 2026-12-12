@@ -29,6 +29,9 @@ typedef NS_ENUM(NSInteger, CPMShapeType) {
 @property (nonatomic, assign) CGFloat blue;              // 0..255
 @property (nonatomic, assign) CGFloat alpha;             // 0..1
 @property (nonatomic, assign) NSInteger zOrder;          // Layer priority (higher=top)
+@property (nonatomic, assign) CGFloat opacity;
+@property (nonatomic, assign) NSInteger polygonVertexCount;
+@property (nonatomic, copy, nullable) NSArray<NSValue *> *customVertices;
 
 // For polygon shapes
 @property (nonatomic, copy, nullable) NSArray<NSValue *> *polygonVertices;

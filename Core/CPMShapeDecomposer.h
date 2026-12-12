@@ -26,6 +26,7 @@ typedef NS_ENUM(NSInteger, CPMColorQuantizationMethod) {
 @property (nonatomic, assign) CGFloat minShapeArea;             // Min area in pixels² to keep shape
 @property (nonatomic, assign) CGFloat maxShapeArea;             // Max area to prevent giant shapes
 @property (nonatomic, assign) BOOL includeStrokeInfo;
+@property (nonatomic, assign) CGFloat strokeWidth;
 @property (nonatomic, assign) BOOL decomposeToPrimitives;       // Break complex polygons into triangles
 @property (nonatomic, assign) CGFloat minConvexity;             // Filter non-convex shapes
 @property (nonatomic, assign) CGFloat overlapTolerance;         // How much shapes can overlap

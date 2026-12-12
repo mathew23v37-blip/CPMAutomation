@@ -118,7 +118,7 @@ enum {
     [_clipView addSubview:_imageView];
 
     _placeholderLabel = [[UILabel alloc] initWithFrame:_clipView.bounds];
-    _placeholderLabel.text = @"Görsel seçin\nmenüden ⚙️";
+    _placeholderLabel.text = @"Select an image\nfrom the ⚙️ menu";
     _placeholderLabel.textAlignment = NSTextAlignmentCenter;
     _placeholderLabel.numberOfLines = 2;
     _placeholderLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];

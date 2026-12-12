@@ -25,7 +25,7 @@ typedef NS_ENUM(NSInteger, CPMUIElementType) {
     CPMUIElementTypeZoomControl = 12,
 };
 
-@interface CPMUIElementAnchor : NSObject
+@interface CPMUIElementAnchor : NSObject <NSCopying>
 
 @property (nonatomic, assign) CPMUIElementType elementType;
 @property (nonatomic, assign) CGPoint center;        // Center point of UI element
@@ -44,7 +44,7 @@ typedef NS_ENUM(NSInteger, CPMUIElementType) {
 
 @end
 
-@interface CPMUICalibration : NSObject
+@interface CPMUICalibration : NSObject <NSCopying>
 
 @property (nonatomic, copy, readonly) NSString *calibrationID;
 @property (nonatomic, assign, readonly) CGSize screenSize;

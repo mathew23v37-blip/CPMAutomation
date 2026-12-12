@@ -8,7 +8,7 @@
 # ==============================================================================
 
 TARGET_NAME = Overlay.dylib
-MIN_IOS     = 14.0
+MIN_IOS     = 15.6
 
 SDK := $(shell xcrun --sdk iphoneos --show-sdk-path 2>/dev/null)
 ifeq ($(strip $(SDK)),)
